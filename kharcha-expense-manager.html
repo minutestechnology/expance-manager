@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Kharcha" />
+  <meta name="description" content="Track your business and personal expenses in INR" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.svg" />
+  <title>Kharcha — Expense Manager</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --border: #1e1e2e;
+      --border2: #252535;
+      --text: #e8e4dc;
+      --muted: #555;
+      --muted2: #888;
+      --biz: #a49bf8;
+      --biz-bg: rgba(124,106,245,0.15);
+      --biz-border: rgba(124,106,245,0.3);
+      --per: #f5b84b;
+      --per-bg: rgba(245,184,75,0.12);
+      --per-border: rgba(245,184,75,0.25);
+      --accent: #7c6af5;
+      --danger: #e05757;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overscroll-behavior: none; }
+    body { padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); }
+    ::-webkit-scrollbar { width: 3px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+    /* LAYOUT */
+    #app { display: flex; flex-direction: column; height: 100dvh; }
+    #header { padding: 20px 20px 0; flex-shrink: 0; }
+    #summary { padding: 16px 20px 0; flex-shrink: 0; }
+    #filters { padding: 16px 20px 8px; flex-shrink: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+    #filters::-webkit-scrollbar { display: none; }
+    #list { flex: 1; overflow-y: auto; padding: 4px 20px 100px; }
+    #fab { position: fixed; bottom: calc(24px + var(--safe-bottom)); right: 24px; z-index: 50; }
+
+    /* HEADER */
+    .header-row { display: flex; justify-content: space-between; align-items: flex-start; }
+    .header-eyebrow { font-size: 10px; letter-spacing: 3px; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
+    .header-title { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; line-height: 1; }
+    .header-title span { color: var(--accent); }
+    .header-date { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+    /* SUMMARY CARDS */
+    .cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .card-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; }
+    .card-amount { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+    .card-amount.total { color: var(--text); }
+    .card-amount.biz { color: var(--biz); }
+    .card-amount.per { color: var(--per); }
+    .card-bar { height: 3px; background: var(--border); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+    .card-bar-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+
+    /* FILTER PILLS */
+    .filter-btn { background: transparent; border: 1px solid var(--border2); color: var(--muted2); padding: 7px 16px; border-radius: 20px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 12px; white-space: nowrap; transition: all 0.15s; flex-shrink: 0; }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* EXPENSE ROWS */
+    .expense-row { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; transition: border-color 0.2s; }
+    .expense-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+    .expense-icon.biz { background: var(--biz-bg); }
+    .expense-icon.per { background: var(--per-bg); }
+    .expense-info { flex: 1; min-width: 0; }
+    .expense-desc { font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+    .expense-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; }
+    .pill.biz { background: var(--biz-bg); color: var(--biz); border: 1px solid var(--biz-border); }
+    .pill.per { background: var(--per-bg); color: var(--per); border: 1px solid var(--per-border); }
+    .expense-cat { font-size: 11px; color: var(--muted); }
+    .expense-date-txt { font-size: 11px; color: #444; }
+    .expense-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .expense-amount { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+    .expense-amount.biz { color: var(--biz); }
+    .expense-amount.per { color: var(--per); }
+    .row-actions { display: flex; gap: 6px; }
+    .icon-btn { background: var(--border); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 12px; color: var(--muted2); transition: all 0.15s; }
+    .icon-btn:active { transform: scale(0.92); }
+    .del-btn { color: var(--danger); }
+    .empty-state { text-align: center; padding: 60px 0; color: var(--muted); }
+    .empty-emoji { font-size: 44px; margin-bottom: 12px; }
+    .empty-text { font-size: 14px; }
+
+    /* FAB */
+    .fab { width: 58px; height: 58px; background: var(--accent); border: none; border-radius: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 8px 24px rgba(124,106,245,0.4); transition: all 0.2s; color: #fff; }
+    .fab:active { transform: scale(0.92); }
+
+    /* MODAL */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); z-index: 200; display: flex; align-items: flex-end; padding-bottom: var(--safe-bottom); }
+    .modal { background: #13131e; border: 1px solid var(--border2); border-radius: 24px 24px 0 0; padding: 28px 24px 32px; width: 100%; max-height: 90dvh; overflow-y: auto; animation: slideUp 0.25s ease; }
+    @keyframes slideUp { from { transform: translateY(60px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 24px; }
+    .form-group { margin-bottom: 16px; }
+    .form-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; display: block; margin-bottom: 7px; }
+    .form-input { background: #0e0e1a; border: 1px solid var(--border2); color: var(--text); padding: 12px 14px; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 14px; width: 100%; outline: none; transition: border 0.2s; -webkit-appearance: none; }
+    .form-input:focus { border-color: var(--accent); }
+    select.form-input option { background: #111; }
+    .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .type-btn { background: var(--border); border: none; color: var(--muted2); padding: 12px; border-radius: 10px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; transition: all 0.15s; text-align: center; }
+    .type-btn.active-biz { background: var(--biz-bg); color: var(--biz); border: 1px solid var(--biz-border); }
+    .type-btn.active-per { background: var(--per-bg); color: var(--per); border: 1px solid var(--per-border); }
+    .form-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 24px; }
+    .btn-cancel { background: var(--border); border: none; color: var(--muted2); padding: 14px; border-radius: 10px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 14px; }
+    .btn-save { background: var(--accent); border: none; color: #fff; padding: 14px; border-radius: 10px; cursor: pointer; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; }
+    .btn-save:active, .btn-cancel:active { opacity: 0.8; }
+
+    /* INSTALL BANNER */
+    #install-banner { position: fixed; top: calc(12px + var(--safe-top)); left: 50%; transform: translateX(-50%); background: #1a1a2e; border: 1px solid var(--accent); border-radius: 12px; padding: 12px 18px; z-index: 300; display: none; align-items: center; gap: 12px; font-size: 13px; max-width: calc(100vw - 32px); box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+    #install-banner.show { display: flex; animation: fadeDown 0.3s ease; }
+    @keyframes fadeDown { from { opacity: 0; transform: translateX(-50%) translateY(-10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+    .install-text { flex: 1; font-size: 12px; line-height: 1.4; }
+    .install-text strong { color: var(--accent); }
+    .install-btn { background: var(--accent); border: none; color: #fff; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 12px; font-family: 'DM Sans', sans-serif; white-space: nowrap; }
+    .dismiss-btn { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0 4px; }
+
+    /* TOAST */
+    #toast { position: fixed; bottom: calc(90px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(20px); background: #1e2035; border: 1px solid var(--border2); border-radius: 10px; padding: 10px 20px; font-size: 13px; z-index: 400; opacity: 0; transition: all 0.3s; pointer-events: none; white-space: nowrap; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (min-width: 480px) {
+      .overlay { align-items: center; padding-bottom: 0; }
+      .modal { border-radius: 20px; max-width: 440px; margin: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <div id="header">
+    <div class="header-row">
+      <div>
+        <div class="header-eyebrow">Finance Tracker</div>
+        <div class="header-title">Khar<span>cha</span></div>
+        <div class="header-date" id="today-date"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="summary">
+    <div class="cards">
+      <div class="card">
+        <div class="card-label">Total</div>
+        <div class="card-amount total" id="total-amt">₹0</div>
+        <div class="card-bar"><div class="card-bar-fill" style="background:var(--text);width:100%"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-label">Business</div>
+        <div class="card-amount biz" id="biz-amt">₹0</div>
+        <div class="card-bar"><div class="card-bar-fill" id="biz-bar" style="background:var(--biz);width:0%"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-label">Personal</div>
+        <div class="card-amount per" id="per-amt">₹0</div>
+        <div class="card-bar"><div class="card-bar-fill" id="per-bar" style="background:var(--per);width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="filters">
+    <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">All</button>
+    <button class="filter-btn" data-filter="business" onclick="setFilter('business')">💼 Business</button>
+    <button class="filter-btn" data-filter="personal" onclick="setFilter('personal')">🏠 Personal</button>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<div id="fab">
+  <button class="fab" onclick="openModal()" aria-label="Add expense">＋</button>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="modal-overlay" style="display:none" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-title" id="modal-title">New Expense</div>
+
+    <div class="form-group">
+      <label class="form-label">Type</label>
+      <div class="type-toggle">
+        <button class="type-btn active-per" id="type-per" onclick="setType('personal')">🏠 Personal</button>
+        <button class="type-btn" id="type-biz" onclick="setType('business')">💼 Business</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <input class="form-input" type="text" id="f-desc" placeholder="What did you spend on?" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Amount (₹)</label>
+      <input class="form-input" type="number" id="f-amount" placeholder="0.00" inputmode="decimal" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <select class="form-input" id="f-cat"></select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Date</label>
+      <input class="form-input" type="date" id="f-date" />
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveExpense()">Save Expense</button>
+    </div>
+  </div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <div class="install-text">
+    <strong>Add to Home Screen</strong><br>
+    Install Kharcha as an app on your device
+  </div>
+  <button class="install-btn" id="install-btn" onclick="installApp()">Install</button>
+  <button class="dismiss-btn" onclick="dismissBanner()">✕</button>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+  const CATS = {
+    business: ['Office Supplies','Travel','Meals & Entertainment','Software','Marketing','Utilities','Salaries','Other'],
+    personal: ['Food & Dining','Shopping','Transport','Health','Entertainment','Rent & Bills','Education','Other']
+  };
+
+  let expenses = JSON.parse(localStorage.getItem('kharcha_expenses') || '[]');
+  if (!expenses.length) {
+    expenses = [
+      { id: 1, description: 'AWS Server', amount: 9500, type: 'business', category: 'Software', date: '2026-02-15' },
+      { id: 2, description: 'Grocery Run', amount: 2200, type: 'personal', category: 'Food & Dining', date: '2026-02-20' },
+      { id: 3, description: 'Client Lunch', amount: 3600, type: 'business', category: 'Meals & Entertainment', date: '2026-02-22' },
+    ];
+    save();
+  }
+
+  let currentFilter = 'all';
+  let editId = null;
+  let currentType = 'personal';
+
+  function save() { localStorage.setItem('kharcha_expenses', JSON.stringify(expenses)); }
+
+  function formatINR(n) {
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
+  }
+
+  function formatDate(d) {
+    return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  function renderSummary() {
+    const total = expenses.reduce((s, e) => s + e.amount, 0);
+    const biz = expenses.filter(e => e.type === 'business').reduce((s, e) => s + e.amount, 0);
+    const per = expenses.filter(e => e.type === 'personal').reduce((s, e) => s + e.amount, 0);
+    document.getElementById('total-amt').textContent = formatINR(total);
+    document.getElementById('biz-amt').textContent = formatINR(biz);
+    document.getElementById('per-amt').textContent = formatINR(per);
+    document.getElementById('biz-bar').style.width = total ? (biz / total * 100) + '%' : '0%';
+    document.getElementById('per-bar').style.width = total ? (per / total * 100) + '%' : '0%';
+  }
+
+  function renderList() {
+    const filtered = currentFilter === 'all' ? expenses : expenses.filter(e => e.type === currentFilter);
+    const list = document.getElementById('list');
+    if (!filtered.length) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-emoji">💸</div><div class="empty-text">No expenses here yet.<br>Tap + to add one!</div></div>`;
+      return;
+    }
+    const sorted = [...filtered].sort((a, b) => new Date(b.date) - new Date(a.date));
+    list.innerHTML = sorted.map(e => `
+      <div class="expense-row">
+        <div class="expense-icon ${e.type === 'business' ? 'biz' : 'per'}">${e.type === 'business' ? '💼' : '🏠'}</div>
+        <div class="expense-info">
+          <div class="expense-desc">${e.description}</div>
+          <div class="expense-meta">
+            <span class="pill ${e.type === 'business' ? 'biz' : 'per'}">${e.type}</span>
+            <span class="expense-cat">${e.category}</span>
+            <span class="expense-date-txt">· ${formatDate(e.date)}</span>
+          </div>
+        </div>
+        <div class="expense-right">
+          <div class="expense-amount ${e.type === 'business' ? 'biz' : 'per'}">${formatINR(e.amount)}</div>
+          <div class="row-actions">
+            <button class="icon-btn" onclick="editExpense(${e.id})">✏️</button>
+            <button class="icon-btn del-btn" onclick="deleteExpense(${e.id})">🗑</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function render() { renderSummary(); renderList(); }
+
+  function setFilter(f) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+    renderList();
+  }
+
+  function setType(t) {
+    currentType = t;
+    document.getElementById('type-per').className = 'type-btn' + (t === 'personal' ? ' active-per' : '');
+    document.getElementById('type-biz').className = 'type-btn' + (t === 'business' ? ' active-biz' : '');
+    populateCats();
+  }
+
+  function populateCats() {
+    const sel = document.getElementById('f-cat');
+    const cur = sel.value;
+    sel.innerHTML = CATS[currentType].map(c => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('');
+  }
+
+  function openModal(id = null) {
+    editId = id;
+    document.getElementById('modal-title').textContent = id ? 'Edit Expense' : 'New Expense';
+    document.getElementById('modal-overlay').style.display = 'flex';
+    if (id) {
+      const e = expenses.find(x => x.id === id);
+      currentType = e.type;
+      document.getElementById('f-desc').value = e.description;
+      document.getElementById('f-amount').value = e.amount;
+      document.getElementById('f-date').value = e.date;
+      setType(e.type);
+      setTimeout(() => { document.getElementById('f-cat').value = e.category; }, 10);
+    } else {
+      currentType = 'personal';
+      document.getElementById('f-desc').value = '';
+      document.getElementById('f-amount').value = '';
+      document.getElementById('f-date').value = new Date().toISOString().slice(0, 10);
+      setType('personal');
+    }
+    setTimeout(() => document.getElementById('f-desc').focus(), 200);
+  }
+
+  function closeModal() { document.getElementById('modal-overlay').style.display = 'none'; }
+
+  function handleOverlayClick(e) { if (e.target === document.getElementById('modal-overlay')) closeModal(); }
+
+  function saveExpense() {
+    const desc = document.getElementById('f-desc').value.trim();
+    const amt = parseFloat(document.getElementById('f-amount').value);
+    const cat = document.getElementById('f-cat').value;
+    const date = document.getElementById('f-date').value;
+    if (!desc || isNaN(amt) || amt <= 0 || !date) { showToast('Please fill all fields correctly'); return; }
+    if (editId) {
+      expenses = expenses.map(e => e.id === editId ? { id: editId, description: desc, amount: amt, type: currentType, category: cat, date } : e);
+      showToast('Expense updated ✓');
+    } else {
+      expenses.push({ id: Date.now(), description: desc, amount: amt, type: currentType, category: cat, date });
+      showToast('Expense added ✓');
+    }
+    save(); closeModal(); render();
+  }
+
+  function editExpense(id) { openModal(id); }
+
+  function deleteExpense(id) {
+    if (confirm('Delete this expense?')) {
+      expenses = expenses.filter(e => e.id !== id);
+      save(); render(); showToast('Deleted');
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // PWA Install
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('install-banner').classList.add('show');
+  });
+
+  // iOS detection — show manual instructions
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.MSStream;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (isIOS && !isStandalone) {
+    setTimeout(() => {
+      document.getElementById('install-banner').classList.add('show');
+      document.getElementById('install-btn').textContent = 'How to Install';
+      document.getElementById('install-btn').onclick = () => {
+        alert('To install on iPhone/iPad:\n\n1. Tap the Share button (□↑) at the bottom of Safari\n2. Scroll down and tap "Add to Home Screen"\n3. Tap "Add" to confirm\n\nKharcha will appear as an app on your home screen! 🎉');
+        dismissBanner();
+      };
+    }, 1500);
+  }
+
+  function installApp() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(c => { deferredPrompt = null; dismissBanner(); });
+    }
+  }
+
+  function dismissBanner() { document.getElementById('install-banner').classList.remove('show'); }
+
+  // Init
+  render();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").then(()=>console.log("SW registered")).catch(console.error);}</script>
+</body>
+</html>
